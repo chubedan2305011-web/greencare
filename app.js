@@ -245,9 +245,9 @@ const SCIENTIFIC_BENCHMARKS = {
                 <p>Tài liệu miền Bắc (VNUA, FAVRI) khuyến cáo vụ trồng chính từ tháng 9 đến tháng 2 năm sau với biên độ nhiệt 15-22°C; trong khi các nghiên cứu tại miền Nam (ĐH Cần Thơ, IAS) đối với giống cải xanh chịu nhiệt (như giống Cải bẹ xanh mỡ F1 TN45) ghi nhận cây vẫn sinh trưởng tốt ở 25°C – 32°C nhưng chu kỳ thu hoạch rút ngắn còn 25-28 ngày thay vì 35-40 ngày như ở miền Bắc.</p>
             `,
             sources: [
-                { id: '1', title: 'Giáo trình Cây rau & Kỹ thuật canh tác rau an toàn theo VietGAP', org: 'Học viện Nông nghiệp Việt Nam (VNUA)', url: 'https://vnua.edu.vn/khoa-nong-hoc/tai-lieu-ky-thuat-trong-rau-ho-thap-tu', date: '2023' },
-                { id: '2', title: 'Quy trình kỹ thuật sản xuất rau an toàn họ thập tự vụ Thu Đông', org: 'Viện Nghiên cứu Rau quả (FAVRI)', url: 'https://favri.org.vn/quy-trinh-canh-tac-cai-xanh-an-toan', date: '2022' },
-                { id: '3', title: 'Sổ tay hướng dẫn quản lý nước tưới và dinh dưỡng cho rau đô thị', org: 'Cục Trồng trọt - Bộ Nông nghiệp & PTNT', url: 'https://cuctrongtrot.gov.vn/huong-dan-ky-thuat-trong-rau-sach', date: '2024' }
+                { id: '1', title: 'Sổ tay hướng dẫn kỹ thuật canh tác một số loại rau ăn lá (Cải bắp, Cải xanh, Cải ngọt, Xà lách)', org: 'Cổng thông tin Nông nghiệp Tuyên Quang', url: 'https://apictt.tuyenquang.gov.vn/uploads/attachments/cay-rau-an-la-final.pdf', date: 'Tài liệu kỹ thuật' },
+                { id: '2', title: 'Cẩm nang trồng rau ăn lá an toàn (Cải xanh, Cải ngọt, Xà lách)', org: 'Sở Nông nghiệp & PTNT TP.HCM', url: 'http://www.sonongnghiep.hochiminhcity.gov.vn/Hnh%20nh%20bn%20tin/TaiLieu/KHKT/RAL.pdf', date: 'Bản lưu hành' },
+                { id: '3', title: 'Thúc đẩy phát triển sản xuất rau, quả an toàn theo quy trình GAP', org: 'Trung tâm Khuyến nông Quốc gia', url: 'https://khuyennongvn.gov.vn/portals/0/tailieu/2022/06/hangweb/@rau_antoan_bacninh_so6.pdf', date: '2022' }
             ],
             limitations: [
                 'Số liệu về lượng nước tưới là mức tham khảo chuẩn; trên thực tế tùy thuộc vào độ xốp của chậu trồng và khả năng thoát nước đáy chậu.',
@@ -329,9 +329,9 @@ const SCIENTIFIC_BENCHMARKS = {
                 <p>Tài liệu Đà Lạt (vùng mát lạnh) khuyến nghị tưới tràn rãnh hoặc tưới phun mưa nhẹ lên toàn bộ luống; tuy nhiên đối với môi trường trồng chậu ban công/đô thị tại vùng đồng bằng nhiệt độ cao, các chuyên gia khuyến cáo tuyệt đối không tưới phun mưa lên phiến lá sau 10 giờ sáng để tránh hiệu ứng thấu kính giọt nước làm cháy đốm lá.</p>
             `,
             sources: [
-                { id: '1', title: 'Kỹ thuật canh tác và phòng trừ sâu bệnh hại rau xà lách an toàn', org: 'Viện Khoa học Kỹ thuật Nông nghiệp Miền Nam (IAS)', url: 'https://iasvn.org/ky-thuat-canh-tac-xa-lach-da-lat', date: '2023' },
-                { id: '2', title: 'Nghiên cứu thích nghi các giống xà lách ôn đới trong điều kiện nhà lưới đồng bằng', org: 'Tạp chí Khoa học Đại học Cần Thơ', url: 'https://sj.ctu.edu.vn/article-rau-xa-lach-nong-nghiep', date: '2022' },
-                { id: '3', title: 'Cẩm nang quản lý nước và dinh dưỡng trong canh tác rau sạch hữu cơ', org: 'Sở Nông nghiệp và PTNT Lâm Đồng', url: 'https://sonnptnt.lamdong.gov.vn/quy-trinh-canh-tac-rau-huu-co', date: '2024' }
+                { id: '1', title: 'Khảo nghiệm các giống xà lách nhập nội và kỹ thuật bón phân', org: 'Viện Nghiên cứu Rau quả (FAVRI)', url: 'https://www.favri.org.vn/images/Tap_chi/181112-tc1549.pdf', date: '2015' },
+                { id: '2', title: 'Mô hình trồng rau xà lách (Lactuca sativa) và cải bẹ dún', org: 'Tạp chí Khoa học Đại học Cần Thơ', url: 'https://ctujsvn.ctu.edu.vn/index.php/ctujsvn/article/download/4645/4260/10493', date: 'Nghiên cứu thực nghiệm' },
+                { id: '3', title: 'Sổ tay hướng dẫn kỹ thuật canh tác một số loại rau ăn lá', org: 'Cổng thông tin Nông nghiệp Tuyên Quang', url: 'https://apictt.tuyenquang.gov.vn/uploads/attachments/cay-rau-an-la-final.pdf', date: 'Tài liệu kỹ thuật' }
             ],
             limitations: [
                 'Xà lách cuộn tròn chặt rất khó đạt chuẩn ở các khu vực có nhiệt độ đêm liên tục trên 24°C.',
@@ -415,9 +415,9 @@ const SCIENTIFIC_BENCHMARKS = {
                 <p>Quy trình canh tác cà chua truyền thống ngoài ruộng luống (tài liệu FCRI) yêu cầu tưới rãnh định kỳ 3-5 ngày/lần với lượng nước lớn; ngược lại, quy trình canh tác cà chua chậu/túi giá thể công nghệ cao trong đô thị (tài liệu Khu Nông nghiệp Công nghệ cao TP.HCM) chỉ định tưới nhỏ giọt chia nhỏ 6-8 lần/ngày với lượng nước mỗi lần chỉ 150-200ml để giữ chỉ số EC và ẩm độ luôn ổn định ở mức tối ưu.</p>
             `,
             sources: [
-                { id: '1', title: 'Quy trình kỹ thuật thâm canh cà chua sạch chất lượng cao vụ Đông', org: 'Viện Cây Lương thực và Cây Thực phẩm (FCRI)', url: 'https://fcri.com.vn/ky-thuat-canh-tac-ca-chua-vu-dong', date: '2023' },
-                { id: '2', title: 'Nghiên cứu ảnh hưởng của chế độ tưới và dinh dưỡng Canxi đến chất lượng quả cà chua', org: 'Tạp chí Khoa học Nông nghiệp Việt Nam (VNUA)', url: 'https://tapchi.vnua.edu.vn/nghien-cuu-ca-chua-canxi-bo', date: '2022' },
-                { id: '3', title: 'Quy trình quản lý dịch hại tổng hợp (IPM) trên cây cà chua', org: 'Cục Bảo vệ Thực vật - Bộ Nông nghiệp & PTNT', url: 'https://ppd.gov.vn/quy-trinh-ipm-tren-cay-ca-chua', date: '2024' }
+                { id: '1', title: 'Kỹ thuật trồng và chăm sóc cây cà chua (TS. Trần Thị Huyền)', org: 'Khoa Nông – Lâm – Ngư nghiệp, Trường ĐH Hồng Đức', url: 'https://media.hdu.edu.vn/Media/2011_nln.hdu.edu.vn/FolderFunc/202402/Documents/kt-trong-ca-chua-ts-tran-thi-huyen-20240204112403-e.pdf', date: '2024' },
+                { id: '2', title: 'Quyết định 788 ban hành Quy trình kỹ thuật trồng trọt (Kỹ thuật trồng cà chua)', org: 'Sở Nông nghiệp & PTNT Quảng Ninh', url: 'https://www.quangninh.gov.vn/So/sonongnghiepptnt/Lists/TinTuc/Attachments/4830/788-%20QD%20ban%20hanh%20cac%20Quy%20trinh%20ky%20thuat%20linh%20vuc%20Trong%20trot%20ap%20dung%20cho%2017%20vung%20QH%20SX%20nong%20nghiep.pdf', date: 'Quy trình chuẩn' },
+                { id: '3', title: 'Thúc đẩy phát triển sản xuất rau, quả an toàn theo quy trình GAP', org: 'Trung tâm Khuyến nông Quốc gia', url: 'https://khuyennongvn.gov.vn/portals/0/tailieu/2022/06/hangweb/@rau_antoan_bacninh_so6.pdf', date: '2022' }
             ],
             limitations: [
                 'Cà chua đòi hỏi thể tích đất trong chậu tối thiểu 15-20 lít/cây; nếu trồng chậu quá nhỏ rễ sẽ bị bó và không thể nuôi quả sai.',
