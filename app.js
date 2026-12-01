@@ -770,6 +770,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initScheduleView();
     initHandbookView();
     initManualPlantLibrary();
+    initHandbookChatBox();
     renderCachedHistoryChips();
     checkBackendHealth();
     
@@ -1778,4 +1779,563 @@ function showToast(message, type = 'info') {
         toast.style.transform = 'translateY(10px)';
         setTimeout(() => toast.remove(), 300);
     }, 4000);
+}
+
+
+// ==========================================================================
+// TAB 6: CHAT BOX HỎI ĐÁP 50 CẨM NANG CÂY TRỒNG NHÀ KÍNH
+// ==========================================================================
+const HandbookChatState = {
+    plants: [],
+    loaded: false,
+    selectedPlantId: null,
+    activeGroup: 'ALL',
+    filterText: '',
+    messages: []
+};
+
+function normalizeVi(str) {
+    return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function escapeChatHtml(text) {
+    return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function formatSimpleMarkdown(text) {
+    const escaped = escapeChatHtml(text);
+    return escaped
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+}
+
+async function initHandbookChatBox() {
+    const listEl = document.getElementById('chatPlantList');
+    const msgContainer = document.getElementById('chatMessagesContainer');
+    const form = document.getElementById('chatInputForm');
+    const input = document.getElementById('chatUserInput');
+    const filterInput = document.getElementById('chatPlantFilterInput');
+    const groupBtns = document.querySelectorAll('.chat-group-btn');
+    const promptChips = document.querySelectorAll('.chat-prompt-chip');
+    const btnResetCtx = document.getElementById('btnResetChatContext');
+    const btnClear = document.getElementById('btnClearChatHistory');
+
+    if (!listEl || !msgContainer) return;
+
+    try {
+        const res = await fetch('camnang-50-plants.json');
+        if (res.ok) {
+            HandbookChatState.plants = await res.json();
+            HandbookChatState.loaded = true;
+            const badge = document.getElementById('chatKbStatusBadge');
+            if (badge) badge.textContent = `📚 Đã nạp ${HandbookChatState.plants.length}/50 cẩm nang (0đ tra cứu nội bộ)`;
+        }
+    } catch (err) {
+        console.warn('Không tải được camnang-50-plants.json:', err);
+    }
+
+    renderChatPlantList();
+    renderWelcomeMessage();
+
+    if (filterInput) {
+        filterInput.addEventListener('input', e => {
+            HandbookChatState.filterText = e.target.value || '';
+            renderChatPlantList();
+        });
+    }
+
+    groupBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            groupBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            HandbookChatState.activeGroup = btn.getAttribute('data-group') || 'ALL';
+            renderChatPlantList();
+        });
+    });
+
+    promptChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+            const q = chip.getAttribute('data-q');
+            if (q) handleUserChatSubmit(q);
+        });
+    });
+
+    if (btnResetCtx) {
+        btnResetCtx.addEventListener('click', () => {
+            selectChatPlant(null);
+            showToast('Đã chuyển sang chế độ tra cứu toàn bộ 50 cây trồng.', 'info');
+        });
+    }
+
+    if (btnClear) {
+        btnClear.addEventListener('click', () => {
+            HandbookChatState.messages = [];
+            msgContainer.innerHTML = '';
+            renderWelcomeMessage();
+        });
+    }
+
+    if (form) {
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            const text = (input.value || '').trim();
+            if (!text) return;
+            input.value = '';
+            handleUserChatSubmit(text);
+        });
+    }
+}
+
+function renderWelcomeMessage() {
+    const msgContainer = document.getElementById('chatMessagesContainer');
+    if (!msgContainer) return;
+    const html = `
+        <div>Xin chào! Tôi là <strong>Trợ Lý Cẩm Nang Nhà Kính GreenCare</strong> được tích hợp toàn bộ <strong>50 Cẩm Nang Cây Trồng Nhà Kính Việt Nam</strong>.</div>
+        <div class="chat-card-box">
+            <h4>💡 Bạn có thể hỏi ngay các nội dung sau (0đ chi phí API):</h4>
+            <ul style="margin-left: 1.1rem; font-size: 0.84rem; color: #334155;">
+                <li><strong>Ngưỡng cài cảm biến:</strong> "Cài nhiệt độ W1209 và độ ẩm G17 cho Dâu tây Đà Lạt bao nhiêu?"</li>
+                <li><strong>Quy trình 5 giai đoạn:</strong> "Quy trình trồng Dưa lưới Nhật Bản từ gieo ươm đến thu hoạch"</li>
+                <li><strong>Tưới nước & dinh dưỡng:</strong> "Chế độ tưới và bón phân cho Cà chua bi"</li>
+                <li><strong>Phòng trừ sâu bệnh IPM:</strong> "Xử lý sâu tơ trên Cải xanh hoặc bệnh phấn trắng"</li>
+                <li><strong>Xử lý sự cố nhà kính:</strong> "Nhiệt độ W1209 vượt 30°C hoặc cây héo dù đất ẩm phải làm sao?"</li>
+            </ul>
+        </div>
+        <div class="chat-followups">
+            <button type="button" class="chat-followup-btn" data-fq="Thông số Cải xanh nhà kính">🥬 Xem nhanh Cải xanh (#01)</button>
+            <button type="button" class="chat-followup-btn" data-fq="Thông số Cà chua bi nhà kính">🍅 Xem nhanh Cà chua bi (#18)</button>
+            <button type="button" class="chat-followup-btn" data-fq="Thông số Dâu tây Đà Lạt">🍓 Xem nhanh Dâu tây (#24)</button>
+            <button type="button" class="chat-followup-btn" data-fq="Thông số Sen đá Echeveria">🪴 Xem nhanh Sen đá (#50)</button>
+        </div>
+    `;
+    appendChatBubble('bot', html, 'Nguồn: Bộ 50 Cẩm Nang Cây Trồng Nhà Kính GreenCare • Sẵn sàng', true);
+}
+
+function renderChatPlantList() {
+    const listEl = document.getElementById('chatPlantList');
+    if (!listEl) return;
+
+    const qNorm = normalizeVi(HandbookChatState.filterText);
+    const filtered = HandbookChatState.plants.filter(p => {
+        const matchGroup = HandbookChatState.activeGroup === 'ALL' || (p.group && p.group.includes(HandbookChatState.activeGroup));
+        if (!matchGroup) return false;
+        if (!qNorm) return true;
+        const hay = normalizeVi(`${p.id} ${p.name} ${p.scientific} ${p.group}`);
+        return hay.includes(qNorm);
+    });
+
+    if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="manual-empty" style="font-size:0.83rem;padding:0.6rem;">Không tìm thấy cây phù hợp.</div>`;
+        return;
+    }
+
+    listEl.innerHTML = filtered.map(p => {
+        const active = HandbookChatState.selectedPlantId === p.id ? 'active' : '';
+        const cleanName = p.name.replace(/\s*NHÀ KÍNH$/i, '');
+        return `
+            <button type="button" class="chat-plant-item ${active}" data-plant-id="${escapeChatHtml(p.id)}">
+                <div class="chat-plant-item-top">
+                    <span>${escapeChatHtml(cleanName)}</span>
+                    <span class="chat-plant-code">#${escapeChatHtml(p.id)}</span>
+                </div>
+                <div class="chat-plant-meta">${escapeChatHtml(p.group)}</div>
+            </button>
+        `;
+    }).join('');
+
+    listEl.querySelectorAll('.chat-plant-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-plant-id');
+            selectChatPlant(HandbookChatState.selectedPlantId === id ? null : id);
+        });
+    });
+}
+
+function selectChatPlant(plantId) {
+    HandbookChatState.selectedPlantId = plantId;
+    renderChatPlantList();
+
+    const badge = document.getElementById('chatActivePlantBadge');
+    const titleEl = document.getElementById('chatContextTitle');
+    const subEl = document.getElementById('chatContextSub');
+
+    if (!plantId) {
+        if (badge) badge.textContent = 'Tất cả 50 cây';
+        if (titleEl) titleEl.textContent = 'Trợ Lý Cẩm Nang Nhà Kính GreenCare';
+        if (subEl) subEl.textContent = 'Đang tra cứu trên toàn bộ 50 cây trồng • Chọn một cây bên trái để khóa ngữ cảnh';
+        return;
+    }
+
+    const plant = HandbookChatState.plants.find(p => p.id === plantId);
+    if (!plant) return;
+    const cleanName = plant.name.replace(/\s*NHÀ KÍNH$/i, '');
+    if (badge) badge.textContent = `#${plant.id} ${cleanName}`;
+    if (titleEl) titleEl.textContent = `Cẩm nang #${plant.id}: ${cleanName}`;
+    if (subEl) subEl.textContent = `${plant.scientific} • ${plant.group}`;
+
+    const summaryHtml = buildPlantResponseHtml(plant, 'overview');
+    appendChatBubble('bot', summaryHtml, `Cẩm nang #${plant.id} (${plant.file}) • 0đ tra cứu nội bộ`, true);
+}
+
+function appendChatBubble(role, contentHtml, metaText, isRawHtml = false) {
+    const msgContainer = document.getElementById('chatMessagesContainer');
+    if (!msgContainer) return;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = `chat-msg ${role}`;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-msg-bubble';
+    bubble.innerHTML = isRawHtml ? contentHtml : escapeChatHtml(contentHtml).replace(/\n/g, '<br>');
+
+    const meta = document.createElement('div');
+    meta.className = 'chat-msg-meta';
+    meta.textContent = metaText || (role === 'user' ? 'Bạn' : 'GreenCare Bot');
+
+    wrapper.appendChild(bubble);
+    wrapper.appendChild(meta);
+    msgContainer.appendChild(wrapper);
+
+    wrapper.querySelectorAll('.chat-followup-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const q = btn.getAttribute('data-fq');
+            if (q) handleUserChatSubmit(q);
+        });
+    });
+
+    wrapper.querySelectorAll('.chat-select-plant-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-pid');
+            if (pid) selectChatPlant(pid);
+        });
+    });
+
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+}
+
+function findMatchingPlants(query) {
+    const qNorm = normalizeVi(query);
+    if (!qNorm) return [];
+
+    // Check explicit code like #01 or ma 18
+    const codeMatch = qNorm.match(/(?:^|\s|#)(\d{1,2})(?:\s|$)/);
+    if (codeMatch) {
+        const padded = codeMatch[1].padStart(2, '0');
+        const byCode = HandbookChatState.plants.find(p => p.id === padded);
+        if (byCode && (qNorm.includes('cay') || qNorm.includes('ma') || qNorm.includes('#') || qNorm.split(' ').length <= 3)) {
+            return [byCode];
+        }
+    }
+
+    const scored = [];
+    for (const p of HandbookChatState.plants) {
+        const cleanName = p.name.replace(/\s*NHÀ KÍNH$/i, '');
+        const nName = normalizeVi(cleanName);
+        const nSci = normalizeVi(p.scientific);
+        let score = 0;
+
+        if (nName && qNorm.includes(nName)) score += 100 + nName.length;
+        // Check aliases inside parentheses e.g. Cai be xanh, Rau chan vit, Cai chip
+        const parenMatch = cleanName.match(/\(([^)]+)\)/);
+        if (parenMatch) {
+            const aliasNorm = normalizeVi(parenMatch[1]);
+            if (aliasNorm && qNorm.includes(aliasNorm)) score += 90 + aliasNorm.length;
+        }
+        const baseName = normalizeVi(cleanName.replace(/\([^)]+\)/g, ''));
+        if (baseName && baseName.length >= 4 && qNorm.includes(baseName)) score += 95 + baseName.length;
+
+        // Token overlap
+        const nameTokens = baseName.split(' ').filter(t => t.length >= 2);
+        let hits = 0;
+        for (const t of nameTokens) {
+            if (qNorm.includes(t)) hits++;
+        }
+        if (nameTokens.length > 0 && hits === nameTokens.length) score += 70;
+        else if (hits >= 2) score += hits * 18;
+
+        if (nSci && qNorm.includes(nSci.split(' ')[0]) && nSci.split(' ')[0].length > 4) score += 40;
+
+        if (score > 0) scored.push({ plant: p, score });
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map(s => s.plant);
+}
+
+function detectIntent(query) {
+    const q = normalizeVi(query);
+    if (q.includes('so sanh') || q.includes('chiu nhiet') || q.includes('ngan ngay') || q.includes('danh sach') || q.includes('nhom')) {
+        if (!HandbookChatState.selectedPlantId && findMatchingPlants(query).length === 0) return 'global_query';
+    }
+    if (q.includes('w1209') || q.includes('g17') || q.includes('cam bien') || q.includes('nhiet do') || q.includes('do am') || q.includes('anh sang') || q.includes('lux') || q.includes('ph') || q.includes('ec') || q.includes('thong so') || q.includes('nguong')) {
+        return 'sensors';
+    }
+    if (q.includes('giai doan') || q.includes('quy trinh') || q.includes('gieo') || q.includes('uom') || q.includes('gia the') || q.includes('mat do') || q.includes('thu hoach')) {
+        return 'stages';
+    }
+    if (q.includes('tuoi') || q.includes('phan') || q.includes('bon') || q.includes('dinh duong') || q.includes('npk') || q.includes('nuoc')) {
+        return 'water_fert';
+    }
+    if (q.includes('benh') || q.includes('sau') || q.includes('ipm') || q.includes('nam') || q.includes('rep') || q.includes('bo tri') || q.includes('thoi')) {
+        return 'diseases';
+    }
+    if (q.includes('su co') || q.includes('khac phuc') || q.includes('heo') || q.includes('vang la') || q.includes('vuot') || q.includes('hong')) {
+        return 'troubleshooting';
+    }
+    return 'overview';
+}
+
+function buildPlantResponseHtml(plant, intent) {
+    const cleanName = plant.name.replace(/\s*NHÀ KÍNH$/i, '');
+    const specs = plant.specs || {};
+    const quickSpecs = Object.entries(specs).slice(0, 6);
+
+    let bodySection = '';
+
+    if (intent === 'sensors') {
+        const sensorRows = (plant.sensors || []).map(s => `
+            <tr>
+                <td><strong>${escapeChatHtml(s.device)}</strong></td>
+                <td>${escapeChatHtml(s.setting).replace(/\n/g, '<br>')}</td>
+                <td>${escapeChatHtml(s.mechanism)}</td>
+            </tr>
+        `).join('');
+        bodySection = `
+            <div class="chat-card-box">
+                <h4>🎛️ Bảng Cài Đặt Ngưỡng Cảm Biến W1209 / G17 / ESP32</h4>
+                <table class="chat-mini-table">
+                    <thead><tr><th>Thiết bị</th><th>Thông số cài đặt</th><th>Cơ chế vận hành</th></tr></thead>
+                    <tbody>${sensorRows}</tbody>
+                </table>
+            </div>
+        `;
+    } else if (intent === 'stages') {
+        const stageRows = (plant.stages || []).map(st => `
+            <tr>
+                <td><strong>${escapeChatHtml(st.stage).replace(/\n/g, '<br>')}</strong></td>
+                <td>${escapeChatHtml(st.target)}</td>
+                <td>${escapeChatHtml(st.tasks)}</td>
+            </tr>
+        `).join('');
+        bodySection = `
+            <div class="chat-card-box">
+                <h4>🌱 Quy Trình Chăm Sóc 5 Giai Đoạn (${escapeChatHtml(specs['Chu kì sinh trưởng / Thu hoạch'] || '')})</h4>
+                <table class="chat-mini-table">
+                    <thead><tr><th>Giai đoạn</th><th>Mục tiêu vi khí hậu</th><th>Công việc kỹ thuật</th></tr></thead>
+                    <tbody>${stageRows}</tbody>
+                </table>
+            </div>
+        `;
+    } else if (intent === 'water_fert') {
+        const waterRows = (plant.watering || []).map(w => `
+            <tr><td><strong>${escapeChatHtml(w.time)}</strong></td><td>${escapeChatHtml(w.ratio)}</td><td>${escapeChatHtml(w.note)}</td></tr>
+        `).join('');
+        const fertRows = (plant.fertilizer || []).map(f => `
+            <tr><td><strong>${escapeChatHtml(f.phase)}</strong></td><td>${escapeChatHtml(f.type)}</td><td>${escapeChatHtml(f.dose)}</td></tr>
+        `).join('');
+        bodySection = `
+            <div class="chat-card-box">
+                <h4>💧 Lịch Tưới Nước Trong Nhà Kính</h4>
+                <table class="chat-mini-table">
+                    <thead><tr><th>Khung giờ</th><th>Tỉ lệ nước</th><th>Mục đích & Lưu ý</th></tr></thead>
+                    <tbody>${waterRows}</tbody>
+                </table>
+            </div>
+            <div class="chat-card-box">
+                <h4>🧪 Chế Độ Bón Phân Cân Đối</h4>
+                <table class="chat-mini-table">
+                    <thead><tr><th>Đợt bón</th><th>Loại phân</th><th>Liều lượng</th></tr></thead>
+                    <tbody>${fertRows}</tbody>
+                </table>
+            </div>
+        `;
+    } else if (intent === 'diseases') {
+        const disRows = (plant.diseases || []).map(d => `
+            <tr>
+                <td><strong>${escapeChatHtml(d.name)}</strong><br><em style="font-size:0.75rem;color:#64748b;">${escapeChatHtml(d.agent)}</em></td>
+                <td>${escapeChatHtml(d.symptoms)}</td>
+                <td>${escapeChatHtml(d.remedy)}</td>
+            </tr>
+        `).join('');
+        bodySection = `
+            <div class="chat-card-box">
+                <h4>🛡️ Sâu Bệnh Trọng Điểm & Phòng Trừ Sinh Học (IPM)</h4>
+                <table class="chat-mini-table">
+                    <thead><tr><th>Sâu bệnh</th><th>Triệu chứng nhận biết</th><th>Biện pháp IPM</th></tr></thead>
+                    <tbody>${disRows}</tbody>
+                </table>
+            </div>
+        `;
+    } else if (intent === 'troubleshooting') {
+        const trRows = (plant.troubleshooting || []).map(t => `
+            <tr>
+                <td><strong>${escapeChatHtml(t.issue)}</strong></td>
+                <td>${escapeChatHtml(t.cause)}</td>
+                <td>${escapeChatHtml(t.fix)}</td>
+            </tr>
+        `).join('');
+        bodySection = `
+            <div class="chat-card-box">
+                <h4>🔧 Chẩn Đoán & Xử Lý Sự Cố Thực Tế</h4>
+                <table class="chat-mini-table">
+                    <thead><tr><th>Hiện tượng</th><th>Nguyên nhân</th><th>Cách khắc phục ngay</th></tr></thead>
+                    <tbody>${trRows}</tbody>
+                </table>
+            </div>
+        `;
+    } else {
+        const specRows = Object.entries(specs).map(([k, v]) => `
+            <tr><td><strong>${escapeChatHtml(k)}</strong></td><td>${escapeChatHtml(v)}</td></tr>
+        `).join('');
+        bodySection = `
+            <div class="chat-card-box">
+                <h4>📋 Hồ Sơ Thông Số Kỹ Thuật Chuẩn Nhà Kính</h4>
+                <table class="chat-mini-table">
+                    <tbody>${specRows}</tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    return `
+        <div><strong>🌿 #${escapeChatHtml(plant.id)} ${escapeChatHtml(cleanName)}</strong> <span style="color:#64748b;font-size:0.82rem;">(${escapeChatHtml(plant.group)})</span></div>
+        <div style="font-size:0.8rem;color:#475569;margin-top:0.15rem;">${escapeChatHtml(plant.scientific)}</div>
+        ${bodySection}
+        <div class="chat-followups">
+            <button type="button" class="chat-followup-btn" data-fq="Ngưỡng cảm biến W1209 và G17 của ${escapeChatHtml(cleanName)}">🎛️ Ngưỡng W1209/G17</button>
+            <button type="button" class="chat-followup-btn" data-fq="Quy trình 5 giai đoạn trồng ${escapeChatHtml(cleanName)}">🌱 5 Giai đoạn</button>
+            <button type="button" class="chat-followup-btn" data-fq="Chế độ tưới nước và bón phân ${escapeChatHtml(cleanName)}">💧 Tưới & Bón phân</button>
+            <button type="button" class="chat-followup-btn" data-fq="Sâu bệnh và cách phòng trừ IPM cho ${escapeChatHtml(cleanName)}">🛡️ Sâu bệnh IPM</button>
+            <button type="button" class="chat-followup-btn" data-fq="Xử lý sự cố thường gặp trên ${escapeChatHtml(cleanName)}">🔧 Xử lý sự cố</button>
+        </div>
+    `;
+}
+
+function buildGlobalComparisonResponse(query) {
+    const q = normalizeVi(query);
+    if (q.includes('chiu nhiet') || q.includes('nong')) {
+        const heatTolerant = HandbookChatState.plants.filter(p => {
+            const t = (p.specs && p.specs['Nhiệt độ tối ưu (Ngày / Đêm)']) || '';
+            return t.includes('30') || t.includes('32') || t.includes('34') || t.includes('35');
+        }).slice(0, 12);
+        const items = heatTolerant.map(p => `<li><strong>#${p.id} ${escapeChatHtml(p.name.replace(/\s*NHÀ KÍNH$/i, ''))}</strong>: ${escapeChatHtml(p.specs['Nhiệt độ tối ưu (Ngày / Đêm)'] || '')}</li>`).join('');
+        return `
+            <div><strong>☀️ Nhóm cây chịu nhiệt tốt trong Bộ 50 Cẩm Nang Nhà Kính:</strong></div>
+            <div class="chat-card-box">
+                <ul style="margin-left:1.1rem;font-size:0.84rem;">${items}</ul>
+            </div>
+        `;
+    }
+
+    // Search across diseases/troubleshooting across all 50 plants
+    const tokens = q.split(' ').filter(t => t.length >= 3 && !['cach', 'xu', 'ly', 'benh', 'cay', 'trong', 'nha', 'kinh', 'nao', 'la', 'gi', 'cho'].includes(t));
+    if (tokens.length > 0) {
+        const matches = [];
+        for (const p of HandbookChatState.plants) {
+            const hay = normalizeVi(`${p.name} ${p.summaryText} ${JSON.stringify(p.diseases)} ${JSON.stringify(p.troubleshooting)}`);
+            let score = 0;
+            for (const tk of tokens) {
+                if (hay.includes(tk)) score++;
+            }
+            if (score >= Math.max(1, Math.ceil(tokens.length * 0.6))) {
+                matches.push({ plant: p, score });
+            }
+        }
+        matches.sort((a, b) => b.score - a.score);
+        if (matches.length > 0) {
+            const top = matches.slice(0, 6);
+            const btns = top.map(m => {
+                const cname = m.plant.name.replace(/\s*NHÀ KÍNH$/i, '');
+                return `<button type="button" class="chat-followup-btn chat-select-plant-btn" data-pid="${m.plant.id}">🌿 #${m.plant.id} ${escapeChatHtml(cname)}</button>`;
+            }).join('');
+            const first = top[0].plant;
+            const intent = detectIntent(query);
+            return buildPlantResponseHtml(first, intent === 'global_query' ? 'overview' : intent) + `
+                <div style="margin-top:0.55rem;font-size:0.8rem;color:#475569;">📌 Các cây liên quan khác trong 50 cẩm nang:</div>
+                <div class="chat-followups">${btns}</div>
+            `;
+        }
+    }
+
+    return `
+        <div>Tôi chưa xác định rõ tên cây cụ thể trong câu hỏi của bạn. Bạn có thể chọn trực tiếp một trong <strong>50 cây trồng ở danh sách bên trái</strong> hoặc gõ tên cây kèm nội dung cần hỏi (ví dụ: <em>"Cải bó xôi cài W1209 bao nhiêu?"</em>, <em>"Bón phân cho Dưa lưới Nhật Bản"</em>).</div>
+    `;
+}
+
+async function handleUserChatSubmit(userText) {
+    appendChatBubble('user', userText, 'Bạn • Vừa xong', false);
+    HandbookChatState.messages.push({ role: 'user', text: userText });
+
+    const useAi = Boolean(document.getElementById('chatUseAiToggle')?.checked);
+    const matchedPlants = findMatchingPlants(userText);
+    let targetPlant = null;
+
+    if (matchedPlants.length > 0) {
+        targetPlant = matchedPlants[0];
+        if (!HandbookChatState.selectedPlantId) {
+            HandbookChatState.selectedPlantId = targetPlant.id;
+            renderChatPlantList();
+            const badge = document.getElementById('chatActivePlantBadge');
+            const titleEl = document.getElementById('chatContextTitle');
+            const subEl = document.getElementById('chatContextSub');
+            const cleanName = targetPlant.name.replace(/\s*NHÀ KÍNH$/i, '');
+            if (badge) badge.textContent = `#${targetPlant.id} ${cleanName}`;
+            if (titleEl) titleEl.textContent = `Cẩm nang #${targetPlant.id}: ${cleanName}`;
+            if (subEl) subEl.textContent = `${targetPlant.scientific} • ${targetPlant.group}`;
+        }
+    } else if (HandbookChatState.selectedPlantId) {
+        targetPlant = HandbookChatState.plants.find(p => p.id === HandbookChatState.selectedPlantId) || null;
+    }
+
+    const intent = detectIntent(userText);
+
+    // If user enabled AI Gemini mode and backend is available
+    if (useAi) {
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    message: userText,
+                    plantContext: targetPlant,
+                    history: HandbookChatState.messages.slice(-6)
+                })
+            });
+            const data = await res.json();
+            if (data.success && data.reply) {
+                HandbookChatState.messages.push({ role: 'bot', text: data.reply });
+                appendChatBubble('bot', formatSimpleMarkdown(data.reply), '🤖 AI Gemini + Dữ liệu Cẩm nang GreenCare', true);
+                if (typeof checkBackendHealth === 'function') checkBackendHealth();
+                return;
+            } else if (data.message) {
+                showToast(data.message, 'warning');
+            }
+        } catch (err) {
+            showToast('Máy chủ AI chưa phản hồi, tự động chuyển sang tra cứu cẩm nang nội bộ (0đ).', 'info');
+        }
+    }
+
+    // Local 50-Handbook Knowledge Engine (Instant & 0 cost)
+    let replyHtml = '';
+    let metaSource = '📚 Bộ 50 Cẩm Nang Cây Trồng Nhà Kính • 0đ';
+    if (targetPlant) {
+        replyHtml = buildPlantResponseHtml(targetPlant, intent === 'global_query' ? 'overview' : intent);
+        metaSource = `📚 Cẩm nang #${targetPlant.id} (${targetPlant.file}) • 0đ`;
+    } else {
+        replyHtml = buildGlobalComparisonResponse(userText);
+    }
+
+    HandbookChatState.messages.push({ role: 'bot', text: `[Trả lời từ cẩm nang: ${targetPlant ? targetPlant.name : 'Tổng hợp 50 cây'}]` });
+    appendChatBubble('bot', replyHtml, metaSource, true);
 }

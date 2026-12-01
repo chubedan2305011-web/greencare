@@ -295,6 +295,75 @@ Hãy xuất kết quả dưới dạng JSON hợp lệ theo cấu trúc chuẩn.
     }
 });
 
+
+// Handbook Chat Box endpoint (Hybrid: Local 50-Handbook KB + Optional Gemini AI)
+app.post('/api/chat', async (req, res) => {
+    const { message, plantContext, history } = req.body;
+    if (!message || typeof message !== 'string') {
+        return res.status(400).json({ success: false, message: 'Thiếu nội dung câu hỏi.' });
+    }
+
+    if (!GEMINI_API_KEY || GEMINI_API_KEY.length < 10) {
+        return res.json({
+            success: false,
+            code: 'API_KEY_REQUIRED',
+            message: 'Chưa cấu hình GEMINI_API_KEY trên máy chủ. Bạn vẫn có thể tra cứu trực tiếp 50 cẩm nang ở chế độ nội bộ (0đ).'
+        });
+    }
+
+    const usage = getDailyUsage();
+    if (COST_SAVING_MODE && usage.count >= MAX_DAILY_AI_REQUESTS) {
+        return res.json({
+            success: false,
+            code: 'DAILY_QUOTA_EXCEEDED',
+            message: `Hôm nay đã dùng hết ${MAX_DAILY_AI_REQUESTS} lượt AI miễn phí. Tắt "Kết hợp AI Gemini" để tiếp tục tra cứu trực tiếp 50 cẩm nang hoàn toàn miễn phí.`,
+            usage
+        });
+    }
+
+    const kbContext = plantContext ? JSON.stringify(plantContext).slice(0, 7000) : 'Không khóa cây cụ thể; dựa trên bộ 50 Cẩm nang Cây trồng Nhà kính Việt Nam.';
+    const histText = Array.isArray(history)
+        ? history.slice(-4).map(m => `${m.role === 'user' ? 'Người dùng' : 'Trợ lý'}: ${m.text}`).join('\n')
+        : '';
+
+    const prompt = `Bạn là Trợ lý Cẩm nang Nông nghiệp Nhà kính GreenCare. Hãy trả lời ngắn gọn, chính xác, thực tế bằng tiếng Việt dựa ưu tiên trên dữ liệu Bộ 50 Cẩm nang Cây trồng Nhà kính Việt Nam (phần cứng W1209, cảm biến độ ẩm đất G17, ESP32, Blynk IoT) được cung cấp dưới đây.
+
+DỮ LIỆU CẨM NANG LIÊN QUAN:
+${kbContext}
+
+LỊCH SỬ HỘI THOẠI GẦN ĐÂY:
+${histText}
+
+CÂU HỎI HIỆN TẠI: ${message}
+
+Yêu cầu: Trình bày rõ ràng bằng gạch đầu dòng/bảng ngắn nếu cần, nêu rõ thông số cài đặt W1209/G17 và cách xử lý thực tế.`;
+
+    try {
+        const fetch = globalThis.fetch || (await import('node-fetch')).default;
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+        const apiRes = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { temperature: 0.3, maxOutputTokens: 1500 }
+            })
+        });
+
+        if (!apiRes.ok) {
+            const errBody = await apiRes.text();
+            throw new Error(`Gemini API Error (${apiRes.status}): ${errBody}`);
+        }
+
+        const data = await apiRes.json();
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Xin lỗi, chưa thể tạo câu trả lời lúc này.';
+        const newUsage = incrementDailyUsage();
+        res.json({ success: true, reply, usage: newUsage });
+    } catch (err) {
+        res.json({ success: false, code: 'API_ERROR', message: err.message });
+    }
+});
+
 app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
 });

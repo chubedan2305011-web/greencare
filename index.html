@@ -55,6 +55,10 @@
                     <span class="tab-icon">⚙️</span>
                     <span class="tab-label">Cấu Hình & Chi Phí</span>
                 </button>
+                <button class="nav-tab" data-tab="tab-chatbox">
+                    <span class="tab-icon">💬</span>
+                    <span class="tab-label">Chat Box Cẩm Nang</span>
+                </button>
             </nav>
 
             <div class="header-status">
@@ -825,6 +829,87 @@
                             </table>
                         </div>
                     </div>
+                </div>
+            </div>
+        </section>
+
+    
+        <!-- ================================================================
+             TAB 6: CHAT BOX TRỢ LÝ 50 CẨM NANG CÂY TRỒNG NHÀ KÍNH
+             ================================================================ -->
+        <section class="tab-pane" id="tab-chatbox">
+            <div class="chatbox-hero">
+                <div class="chatbox-hero-left">
+                    <span class="sparkle">🤖</span>
+                    <div>
+                        <h2>Chat Box Hỏi Đáp 50 Cẩm Nang Cây Trồng Nhà Kính</h2>
+                        <p>Tra cứu tức thì thông số W1209, cảm biến G17, quy trình 5 giai đoạn, tưới bón, sâu bệnh IPM & xử lý sự cố từ bộ 50 cẩm nang chuẩn.</p>
+                    </div>
+                </div>
+                <div class="chatbox-mode-box">
+                    <label class="chat-toggle-label" title="Kết hợp AI Gemini khi không tìm thấy hoặc muốn giải thích chuyên sâu hơn">
+                        <input type="checkbox" id="chatUseAiToggle">
+                        <span>Kết hợp AI Gemini (tốn 1 lượt quota khi dùng)</span>
+                    </label>
+                    <span class="chat-kb-badge" id="chatKbStatusBadge">📚 Đã nạp 50/50 cẩm nang (0đ tra cứu nội bộ)</span>
+                </div>
+            </div>
+
+            <div class="chatbox-layout">
+                <!-- Left Sidebar: 50 Plants Quick Selector -->
+                <aside class="chatbox-sidebar card">
+                    <div class="chatbox-sidebar-header">
+                        <h3>🌱 Danh Mục 50 Cây Trồng</h3>
+                        <span class="chat-selected-pill" id="chatActivePlantBadge">Tất cả 50 cây</span>
+                    </div>
+                    <input type="search" id="chatPlantFilterInput" class="chat-plant-search" placeholder="🔍 Lọc nhanh tên cây (VD: Cải xanh, Dâu tây, Sen đá...)">
+                    <div class="chat-group-filters" id="chatGroupFilters">
+                        <button type="button" class="chat-group-btn active" data-group="ALL">Tất cả (50)</button>
+                        <button type="button" class="chat-group-btn" data-group="Rau ăn lá">Rau ăn lá (17)</button>
+                        <button type="button" class="chat-group-btn" data-group="Rau ăn quả">Rau quả (17)</button>
+                        <button type="button" class="chat-group-btn" data-group="Cây gia vị">Gia vị (10)</button>
+                        <button type="button" class="chat-group-btn" data-group="Hoa & cây cảnh">Hoa & cảnh (6)</button>
+                    </div>
+                    <div class="chat-plant-list" id="chatPlantList"></div>
+                </aside>
+
+                <!-- Right Main Chat Window -->
+                <div class="chatbox-main card">
+                    <div class="chat-topbar">
+                        <div class="chat-topbar-info">
+                            <span class="chat-avatar-bot">🌿</span>
+                            <div>
+                                <strong id="chatContextTitle">Trợ Lý Cẩm Nang Nhà Kính GreenCare</strong>
+                                <div class="chat-topbar-sub" id="chatContextSub">Đang tra cứu trên toàn bộ 50 cây trồng • Chọn một cây bên trái để khóa ngữ cảnh</div>
+                            </div>
+                        </div>
+                        <div class="chat-topbar-actions">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnResetChatContext" title="Mở khóa tra cứu toàn bộ 50 cây">🌐 Tất cả cây</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnClearChatHistory" title="Xóa lịch sử trò chuyện">🗑️ Xóa chat</button>
+                        </div>
+                    </div>
+
+                    <!-- Quick Prompt Chips -->
+                    <div class="chat-quick-prompts" id="chatQuickPrompts">
+                        <button type="button" class="chat-prompt-chip" data-q="Thông số nhiệt độ W1209 và độ ẩm G17">🌡️ Ngưỡng W1209 & G17</button>
+                        <button type="button" class="chat-prompt-chip" data-q="Quy trình chăm sóc 5 giai đoạn">🌱 Quy trình 5 giai đoạn</button>
+                        <button type="button" class="chat-prompt-chip" data-q="Chế độ tưới nước và bón phân">💧 Tưới nước & bón phân</button>
+                        <button type="button" class="chat-prompt-chip" data-q="Sâu bệnh thường gặp và phòng trừ IPM">🛡️ Sâu bệnh & IPM</button>
+                        <button type="button" class="chat-prompt-chip" data-q="Xử lý sự cố cảm biến và hiện tượng bất thường">🔧 Xử lý sự cố</button>
+                        <button type="button" class="chat-prompt-chip" data-q="So sánh các cây chịu nhiệt tốt nhất trong 50 cây">📊 Cây chịu nhiệt tốt</button>
+                    </div>
+
+                    <!-- Messages Feed -->
+                    <div class="chat-messages" id="chatMessagesContainer"></div>
+
+                    <!-- Input Form -->
+                    <form class="chat-input-bar" id="chatInputForm">
+                        <input type="text" id="chatUserInput" placeholder="Nhập câu hỏi về kỹ thuật trồng, ngưỡng W1209/G17, sâu bệnh, bón phân..." autocomplete="off" required>
+                        <button type="submit" class="btn btn-primary" id="btnSendChat">
+                            <span>Gửi</span>
+                            <span>➤</span>
+                        </button>
+                    </form>
                 </div>
             </div>
         </section>
