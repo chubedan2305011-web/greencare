@@ -33,7 +33,7 @@
                 <button class="nav-tab active" data-tab="tab-advisor">
                     <span class="tab-icon">🌿</span>
                     <span class="tab-label">AI Plant Advisor</span>
-                    <span class="badge-grounding">Search Grounding</span>
+                    
                 </button>
                 <button class="nav-tab" data-tab="tab-plant-library">
                     <span class="tab-icon">🧪</span><span class="tab-label">Dữ Liệu Cây</span>
@@ -50,10 +50,6 @@
                 <button class="nav-tab" data-tab="tab-handbook">
                     <span class="tab-icon">📖</span>
                     <span class="tab-label">Cẩm Nang Bệnh</span>
-                </button>
-                <button class="nav-tab" data-tab="tab-settings">
-                    <span class="tab-icon">⚙️</span>
-                    <span class="tab-label">Cấu Hình & Chi Phí</span>
                 </button>
                 <button class="nav-tab" data-tab="tab-chatbox">
                     <span class="tab-icon">💬</span>
@@ -714,126 +710,6 @@
             </div>
         </section>
 
-        <!-- ========================================================
-             TAB 5: CẤU HÌNH API, CHI PHÍ & ĐIỀU KHOẢN (MỤC 5 CÔNG NGHỆ)
-             ======================================================== -->
-        <section class="tab-pane" id="tab-settings">
-            <div class="pane-header">
-                <div>
-                    <h2>⚙️ Cấu Hình Backend AI, Chi Phí & Điều Khoản Sử Dụng</h2>
-                    <p>Quản lý biến môi trường bảo mật, trạng thái kết nối Google Search Grounding và ước tính hạn mức</p>
-                </div>
-            </div>
-
-            <div class="settings-grid">
-                <!-- Server & API Connection Status -->
-                <div class="card">
-                    <div class="card-header">
-                        <h3>🔌 Trạng Thái Máy Chủ Backend</h3>
-                        <button class="btn btn-sm btn-outline-green" id="btnCheckStatus">Kiểm Tra Lại</button>
-                    </div>
-                    <div class="settings-body">
-                        <div class="status-row">
-                            <span>Địa chỉ Backend nội bộ:</span>
-                            <code class="code-badge">http://localhost:3000</code>
-                        </div>
-                        <div class="status-row">
-                            <span>Chế độ chi phí:</span>
-                            <span class="cost-safe-tag">🛡️ Tiết Kiệm (Free Tier Only - Không phát sinh cước)</span>
-                        </div>
-                        <div class="status-row">
-                            <span>Hạn mức an toàn mỗi ngày:</span>
-                            <code class="code-badge" id="settingQuotaText">Tối đa 25 lượt / ngày</code>
-                        </div>
-                        <div class="status-row">
-                            <span>Cơ chế bảo mật API Key:</span>
-                            <span class="security-tag">🔒 Lưu trong biến môi trường server (.env), tuyệt đối không lộ ở client</span>
-                        </div>
-                        <div class="status-row">
-                            <span>Mô hình AI:</span>
-                            <code class="code-badge">gemini-2.5-flash (Ưu tiên Free Tier cao nhất)</code>
-                        </div>
-                        <div class="status-row">
-                            <span>Trạng thái API Key máy chủ:</span>
-                            <span id="apiKeyStatusBadge" class="key-status-badge">Đang kiểm tra...</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Cost-Saving Guarantees Card -->
-                <div class="card">
-                    <div class="card-header">
-                        <h3>🛡️ Cam Kết & Cơ Chế Tiết Kiệm Chi Phí</h3>
-                    </div>
-                    <div class="settings-body">
-                        <ul class="cost-rules-list">
-                            <li><strong>1. Ưu tiên Hạn Mức Miễn Phí:</strong> Cấu hình mặc định sử dụng mô hình Gemini 2.5 Flash / 1.5 Flash có hạn mức miễn phí 1.500 lượt/ngày.</li>
-                            <li><strong>2. Không Tự Bật Thanh Toán:</strong> Không cấu hình phương thức thanh toán tự động, không có quyền nâng gói trả phí.</li>
-                            <li><strong>3. Không Gọi AI Ngầm:</strong> Không chạy quét nền, không tự động tra cứu khi gõ phím; chỉ gọi API khi người dùng bấm nút phân tích.</li>
-                            <li><strong>4. Bộ Nhớ Đệm Thông Minh (Smart Cache):</strong> Lưu trữ kết quả trong 72 giờ; tra cứu lại cùng một loại cây không tốn bất kỳ lượt gọi API nào.</li>
-                            <li><strong>5. Cảnh Báo Sớm Hạn Mức:</strong> Tự động cảnh báo khi sử dụng đến 80% hạn mức ngày để người dùng chủ động điều tiết.</li>
-                            <li><strong>6. Minh Bạch Khi Hết Hạn Mức:</strong> Nếu API chạm giới hạn 429, hệ thống báo lỗi rõ ràng, tuyệt đối không bịa đặt hay giả lập số liệu.</li>
-                            <li><strong>7. Chức Năng Độc Lập 100%:</strong> Các chức năng Vườn Cây, Lịch Tưới và Cẩm Nang Bệnh học vẫn hoạt động bình thường kể cả khi hết hạn mức AI.</li>
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Setup Guide for .env -->
-                <div class="card">
-                    <div class="card-header">
-                        <h3>🔑 Hướng Dẫn Cấu Hình Biến Môi Trường (.env)</h3>
-                    </div>
-                    <div class="settings-body">
-                        <ol class="setup-steps">
-                            <li>Lấy khóa API Gemini miễn phí tại: <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio (aistudio.google.com)</a></li>
-                            <li>Mở tệp <code class="code-badge">greencare/.env</code> trong thư mục dự án.</li>
-                            <li>Điền khóa vào biến <code class="code-badge">GEMINI_API_KEY=AIzaSy...</code> và lưu tệp.</li>
-                            <li>Chạy tệp <code class="code-badge">start_server.bat</code> để khởi động backend.</li>
-                        </ol>
-                        <div class="alert-info-box">
-                            <strong>💡 Lưu ý an toàn:</strong> Khóa API không bao giờ được ghi vào tệp HTML hay JavaScript phía trình duyệt để tuân thủ nghiêm ngặt quy định bảo mật hệ thống.
-                        </div>
-                    </div>
-                </div>
-
-                <!-- API Costs & Terms of Use (Mục 5: Kiểm tra điều khoản & chi phí) -->
-                <div class="card full-width">
-                    <div class="card-header">
-                        <h3>📋 Điều Khoản Sử Dụng & Chi Phí Google Search Grounding</h3>
-                    </div>
-                    <div class="settings-body">
-                        <div class="pricing-table-wrap">
-                            <table class="pricing-table">
-                                <thead>
-                                    <tr>
-                                        <th>Loại Chi Phí</th>
-                                        <th>Hạn Mức Miễn Phí (Free Tier)</th>
-                                        <th>Mức Giá Có Phí (Pay-as-you-go)</th>
-                                        <th>Ghi Chú Về Quyền Riêng Tư & Dữ Liệu</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td><strong>Google Search Grounding</strong></td>
-                                        <td><span class="text-green font-bold">5.000 lượt tra cứu / tháng</span> (Gemini 3+) hoặc 1.500 lượt / ngày (Gemini 2.5)</td>
-                                        <td>$14 / 1.000 lượt tra cứu (sau khi vượt miễn phí)</td>
-                                        <td>Dữ liệu tra cứu và câu hỏi không bị sử dụng để huấn luyện mô hình ở gói thương mại.</td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Token Gemini 2.5 / 1.5 Flash</strong></td>
-                                        <td>15 RPM (yêu cầu/phút), 1.500 RPD (yêu cầu/ngày)</td>
-                                        <td>$0.075 / 1M input tokens, $0.30 / 1M output tokens</td>
-                                        <td>Độ trễ thấp (sub-second), thích hợp cho hệ thống tư vấn tương tác trực tiếp.</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-    
         <!-- ================================================================
              TAB 6: CHAT BOX TRỢ LÝ 50 CẨM NANG CÂY TRỒNG NHÀ KÍNH
              ================================================================ -->
