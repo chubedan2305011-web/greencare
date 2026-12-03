@@ -35,6 +35,10 @@
                     <span class="tab-label">AI Plant Advisor</span>
                     
                 </button>
+                <button class="nav-tab" data-tab="tab-chatbox">
+                    <span class="tab-icon">💬</span>
+                    <span class="tab-label">Chat Box Cẩm Nang</span>
+                </button>
                 <button class="nav-tab" data-tab="tab-plant-library">
                     <span class="tab-icon">🧪</span><span class="tab-label">Dữ Liệu Cây</span>
                 </button>
@@ -50,10 +54,6 @@
                 <button class="nav-tab" data-tab="tab-handbook">
                     <span class="tab-icon">📖</span>
                     <span class="tab-label">Cẩm Nang Bệnh</span>
-                </button>
-                <button class="nav-tab" data-tab="tab-chatbox">
-                    <span class="tab-icon">💬</span>
-                    <span class="tab-label">Chat Box Cẩm Nang</span>
                 </button>
             </nav>
 
@@ -827,6 +827,53 @@
                 </div>
             </form>
         </div>
+    </div>
+
+
+    <!-- FLOATING CHAT BOT WIDGET (GÓC PHẢI DƯỚI) -->
+    <button type="button" class="floating-chat-launcher" id="floatingChatLauncher" title="Mở nhanh Chat Box Cẩm Nang 50 Cây Trồng" aria-label="Mở Chat Bot">
+        <span class="launcher-icon">💬</span>
+        <span class="launcher-badge">AI</span>
+    </button>
+
+    <div class="floating-chat-drawer" id="floatingChatDrawer" style="display: none;" aria-hidden="true">
+        <div class="fchat-header">
+            <div class="fchat-title-wrap">
+                <span class="fchat-avatar">🤖</span>
+                <div>
+                    <strong id="fchatTitle">Trợ Lý Cẩm Nang 50 Cây</strong>
+                    <div class="fchat-sub" id="fchatSub">Tra cứu nhanh W1209, G17, sâu bệnh (0đ)</div>
+                </div>
+            </div>
+            <div class="fchat-actions">
+                <button type="button" class="fchat-icon-btn" id="btnFchatExpand" title="Mở rộng sang tab Chat Box đầy đủ">⤢</button>
+                <button type="button" class="fchat-icon-btn" id="btnFchatClose" title="Thu gọn">&times;</button>
+            </div>
+        </div>
+
+        <div class="fchat-plant-bar">
+            <select id="fchatPlantSelect" title="Chọn nhanh 1 trong 50 cây trồng">
+                <option value="">🌐 Tất cả 50 cây trồng nhà kính</option>
+            </select>
+            <label class="fchat-ai-check" title="Kết hợp Gemini AI">
+                <input type="checkbox" id="fchatUseAiToggle">
+                <span>AI</span>
+            </label>
+        </div>
+
+        <div class="fchat-quick-chips">
+            <button type="button" class="fchat-chip" data-fq="Ngưỡng cảm biến W1209 và G17">🌡️ W1209 & G17</button>
+            <button type="button" class="fchat-chip" data-fq="Quy trình chăm sóc 5 giai đoạn">🌱 5 Giai đoạn</button>
+            <button type="button" class="fchat-chip" data-fq="Chế độ tưới nước và bón phân">💧 Tưới & Phân</button>
+            <button type="button" class="fchat-chip" data-fq="Sâu bệnh thường gặp và phòng trừ IPM">🛡️ Sâu bệnh</button>
+        </div>
+
+        <div class="fchat-messages" id="fchatMessagesContainer"></div>
+
+        <form class="fchat-input-bar" id="fchatInputForm">
+            <input type="text" id="fchatUserInput" placeholder="Hỏi nhanh về 50 cây trồng..." autocomplete="off" required>
+            <button type="submit" class="btn btn-primary btn-sm">➤</button>
+        </form>
     </div>
 
     <!-- TOAST NOTIFICATIONS -->

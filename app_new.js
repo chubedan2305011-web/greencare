@@ -1882,9 +1882,82 @@ async function initHandbookChatBox() {
         btnClear.addEventListener('click', () => {
             HandbookChatState.messages = [];
             msgContainer.innerHTML = '';
+            const fMsg = document.getElementById('fchatMessagesContainer');
+            if (fMsg) fMsg.innerHTML = '';
             renderWelcomeMessage();
         });
     }
+
+    if (form) {
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            const text = (input.value || '').trim();
+            if (!text) return;
+            input.value = '';
+            handleUserChatSubmit(text);
+        });
+    }
+
+    initFloatingChatWidget();
+}
+
+function initFloatingChatWidget() {
+    const launcher = document.getElementById('floatingChatLauncher');
+    const drawer = document.getElementById('floatingChatDrawer');
+    const btnClose = document.getElementById('btnFchatClose');
+    const btnExpand = document.getElementById('btnFchatExpand');
+    const plantSelect = document.getElementById('fchatPlantSelect');
+    const form = document.getElementById('fchatInputForm');
+    const input = document.getElementById('fchatUserInput');
+    const aiToggle = document.getElementById('fchatUseAiToggle');
+    const mainAiToggle = document.getElementById('chatUseAiToggle');
+
+    if (!launcher || !drawer) return;
+
+    if (plantSelect && HandbookChatState.plants.length > 0) {
+        plantSelect.innerHTML = '<option value="">🌐 Tất cả 50 cây trồng nhà kính</option>' +
+            HandbookChatState.plants.map(p => {
+                const cname = p.name.replace(/\s*NHÀ KÍNH$/i, '');
+                return `<option value="${escapeChatHtml(p.id)}">#${escapeChatHtml(p.id)} ${escapeChatHtml(cname)}</option>`;
+            }).join('');
+        plantSelect.addEventListener('change', e => {
+            selectChatPlant(e.target.value || null);
+        });
+    }
+
+    if (aiToggle && mainAiToggle) {
+        aiToggle.addEventListener('change', () => { mainAiToggle.checked = aiToggle.checked; });
+        mainAiToggle.addEventListener('change', () => { aiToggle.checked = mainAiToggle.checked; });
+    }
+
+    launcher.addEventListener('click', () => {
+        const isOpen = drawer.style.display !== 'none';
+        drawer.style.display = isOpen ? 'none' : 'flex';
+        drawer.setAttribute('aria-hidden', isOpen ? 'true' : 'false');
+        if (!isOpen && input) setTimeout(() => input.focus(), 50);
+    });
+
+    if (btnClose) {
+        btnClose.addEventListener('click', () => {
+            drawer.style.display = 'none';
+            drawer.setAttribute('aria-hidden', 'true');
+        });
+    }
+
+    if (btnExpand) {
+        btnExpand.addEventListener('click', () => {
+            drawer.style.display = 'none';
+            drawer.setAttribute('aria-hidden', 'true');
+            switchTab('tab-chatbox');
+        });
+    }
+
+    drawer.querySelectorAll('.fchat-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            const q = chip.getAttribute('data-fq');
+            if (q) handleUserChatSubmit(q);
+        });
+    });
 
     if (form) {
         form.addEventListener('submit', e => {
@@ -1970,10 +2043,17 @@ function selectChatPlant(plantId) {
     const titleEl = document.getElementById('chatContextTitle');
     const subEl = document.getElementById('chatContextSub');
 
+    const fSelect = document.getElementById('fchatPlantSelect');
+    const fTitle = document.getElementById('fchatTitle');
+    const fSub = document.getElementById('fchatSub');
+
     if (!plantId) {
         if (badge) badge.textContent = 'Tất cả 50 cây';
         if (titleEl) titleEl.textContent = 'Trợ Lý Cẩm Nang Nhà Kính GreenCare';
         if (subEl) subEl.textContent = 'Đang tra cứu trên toàn bộ 50 cây trồng • Chọn một cây bên trái để khóa ngữ cảnh';
+        if (fSelect) fSelect.value = '';
+        if (fTitle) fTitle.textContent = 'Trợ Lý Cẩm Nang 50 Cây';
+        if (fSub) fSub.textContent = 'Tra cứu nhanh W1209, G17, sâu bệnh (0đ)';
         return;
     }
 
@@ -1983,45 +2063,52 @@ function selectChatPlant(plantId) {
     if (badge) badge.textContent = `#${plant.id} ${cleanName}`;
     if (titleEl) titleEl.textContent = `Cẩm nang #${plant.id}: ${cleanName}`;
     if (subEl) subEl.textContent = `${plant.scientific} • ${plant.group}`;
+    if (fSelect) fSelect.value = plant.id;
+    if (fTitle) fTitle.textContent = `#${plant.id} ${cleanName}`;
+    if (fSub) fSub.textContent = plant.group;
 
     const summaryHtml = buildPlantResponseHtml(plant, 'overview');
     appendChatBubble('bot', summaryHtml, `Cẩm nang #${plant.id} (${plant.file}) • 0đ tra cứu nội bộ`, true);
 }
 
 function appendChatBubble(role, contentHtml, metaText, isRawHtml = false) {
-    const msgContainer = document.getElementById('chatMessagesContainer');
-    if (!msgContainer) return;
+    const containers = [
+        document.getElementById('chatMessagesContainer'),
+        document.getElementById('fchatMessagesContainer')
+    ].filter(Boolean);
 
-    const wrapper = document.createElement('div');
-    wrapper.className = `chat-msg ${role}`;
+    containers.forEach(msgContainer => {
+        const wrapper = document.createElement('div');
+        wrapper.className = `chat-msg ${role}`;
 
-    const bubble = document.createElement('div');
-    bubble.className = 'chat-msg-bubble';
-    bubble.innerHTML = isRawHtml ? contentHtml : escapeChatHtml(contentHtml).replace(/\n/g, '<br>');
+        const bubble = document.createElement('div');
+        bubble.className = 'chat-msg-bubble';
+        bubble.innerHTML = isRawHtml ? contentHtml : escapeChatHtml(contentHtml).replace(/\n/g, '<br>');
 
-    const meta = document.createElement('div');
-    meta.className = 'chat-msg-meta';
-    meta.textContent = metaText || (role === 'user' ? 'Bạn' : 'GreenCare Bot');
+        const meta = document.createElement('div');
+        meta.className = 'chat-msg-meta';
+        meta.textContent = metaText || (role === 'user' ? 'Bạn' : 'GreenCare Bot');
 
-    wrapper.appendChild(bubble);
-    wrapper.appendChild(meta);
-    msgContainer.appendChild(wrapper);
+        wrapper.appendChild(bubble);
+        wrapper.appendChild(meta);
+        msgContainer.appendChild(wrapper);
 
-    wrapper.querySelectorAll('.chat-followup-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const q = btn.getAttribute('data-fq');
-            if (q) handleUserChatSubmit(q);
+        wrapper.querySelectorAll('.chat-followup-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const q = btn.getAttribute('data-fq');
+                if (q) handleUserChatSubmit(q);
+            });
         });
-    });
 
-    wrapper.querySelectorAll('.chat-select-plant-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const pid = btn.getAttribute('data-pid');
-            if (pid) selectChatPlant(pid);
+        wrapper.querySelectorAll('.chat-select-plant-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const pid = btn.getAttribute('data-pid');
+                if (pid) selectChatPlant(pid);
+            });
         });
-    });
 
-    msgContainer.scrollTop = msgContainer.scrollHeight;
+        msgContainer.scrollTop = msgContainer.scrollHeight;
+    });
 }
 
 function findMatchingPlants(query) {
