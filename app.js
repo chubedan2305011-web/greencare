@@ -9,7 +9,7 @@
 // ==========================================================================
 
 const GreenCareState = {
-    activeTab: 'tab-advisor',
+    activeTab: 'tab-chatbox',
     backendOnline: false,
     apiKeyConfigured: false,
     costSavingMode: true,
